@@ -1,20 +1,27 @@
 extends Node2D
 
-# Tamaño de cada casilla en píxeles (Pixel Art de 16x16)
 const TAMANO_CASILLA : int = 16
 
+@onready var cursor_visual : ColorRect = $ColorRect
+
+# Un diccionario para guardar qué hay en cada casilla: clave = Vector2(x, y), valor = tipo de suelo
+var datos_jardin : Dictionary = {}
+
 func _ready() -> void:
-	print("--- SANTUARIO MÍSTICO INICIADO ---")
-	print("Lógica del Jardín cargada correctamente.")
+	print("--- SISTEMA DE TERRENO INICIADO ---")
 
 func _process(_delta: float) -> void:
-	# 1. Obtener la posición actual del ratón en pantalla
 	var pos_raton : Vector2 = get_global_mouse_position()
-	
-	# 2. Convertir esa posición a coordenadas de la cuadrícula (Grid)
 	var celda_x : int = int(pos_raton.x / TAMANO_CASILLA)
 	var celda_y : int = int(pos_raton.y / TAMANO_CASILLA)
 	
-	# 3. Detectar si el jugador pulsa el botón izquierdo del ratón
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		print("Clic en la casilla del jardín: X = ", celda_x, " | Y = ", celda_y)
+	# Mover el cursor visual
+	cursor_visual.position = Vector2(celda_x * TAMANO_CASILLA, celda_y * TAMANO_CASILLA)
+	
+	# Al hacer clic izquierdo, modificamos la casilla
+	if Input.is_action_just_pressed("click_izquierdo"):
+		var coordenada : Vector2 = Vector2(celda_x, celda_y)
+		
+		# Si la casilla está vacía o es tierra, la ponemos como "Hierba"
+		datos_jardin[coordenada] = "Hierba"
+		print("Has arado/cambiado la casilla ", coordenada, " a: ", datos_jardin[coordenada])
