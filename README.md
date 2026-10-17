@@ -1,5 +1,4 @@
-# 📜 GAME DESIGN DOCUMENT (GDD)
-## 🌿 Project: Garden Sanctuary (Nombre provisional)
+# 📜 🌿 Project: Garden Sanctuary (Nombre provisional)
 
 ---
 
