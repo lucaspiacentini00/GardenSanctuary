@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bduotfgim5iuw"]
+
+[ext_resource type="Script" uid="uid://iq20rj87naro" path="res://jardin.gd" id="1_cdnxh"]
+
+[node name="Jardin" type="Node2D" unique_id=1617814907]
+script = ExtResource("1_cdnxh")
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=851897035]
