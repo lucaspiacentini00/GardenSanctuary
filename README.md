@@ -1,4 +1,4 @@
-# 📜 🌿 Project: Garden Sanctuary (Nombre provisional)
+# 📜 Project: Garden Sanctuary 🌿 (Nombre provisional)
 
 ---
 
