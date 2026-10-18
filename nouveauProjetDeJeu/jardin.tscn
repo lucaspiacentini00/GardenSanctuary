@@ -1,13 +1,15 @@
 [gd_scene format=3 uid="uid://bduotfgim5iuw"]
 
 [ext_resource type="Script" uid="uid://iq20rj87naro" path="res://jardin.gd" id="1_cdnxh"]
+[ext_resource type="Texture2D" uid="uid://dsq658iy2ub8l" path="res://pala.png" id="2_mjthi"]
 
 [node name="Jardin" type="Node2D" unique_id=1617814907]
 script = ExtResource("1_cdnxh")
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=851897035]
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=447308701]
-offset_right = 16.0
-offset_bottom = 16.0
-color = Color(1.0588765e-06, 0.53674436, 0.138628, 1)
+[node name="CursorPala" type="Sprite2D" parent="." unique_id=515137299]
+scale = Vector2(0.06, 0.06)
+texture = ExtResource("2_mjthi")
+centered = false
+offset = Vector2(0, -730)
