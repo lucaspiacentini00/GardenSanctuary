@@ -15,6 +15,8 @@ var tipo_suelo_seleccionado : String = "Hierba"
 var textura_pala = preload("res://pala.png")
 var textura_regadera = preload("res://regadera.png")
 var textura_herbPack = preload("res://herbPack.png")
+var textura_semilla = preload("res://semillaPlantar.png")
+var textura_flor = preload("res://flor1.png")
 
 var configuracion_herramientas = {
 	"Tierra": {
@@ -33,6 +35,12 @@ var configuracion_herramientas = {
 		"textura": textura_regadera,
 		"escala": Vector2(0.06, 0.06),
 		"offset": Vector2(-90.0, -1000.0),
+		"rotacion": 0
+	},
+	"Semilla": {
+		"textura": textura_semilla,
+		"escala": Vector2(0.06, 0.06),
+		"offset": Vector2(-200.0, -700.0),
 		"rotacion": 0
 	}
 }
@@ -68,6 +76,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			cambiar_herramienta("Hierba")
 		elif event.keycode == KEY_3:
 			cambiar_herramienta("Agua")
+		elif event.keycode == KEY_4:
+			cambiar_herramienta("Semilla")
 
 func _process(_delta: float) -> void:
 	var pos_raton : Vector2 = get_global_mouse_position()
@@ -81,10 +91,39 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("click_izquierdo"):
 		var coordenada : Vector2 = Vector2(celda_x, celda_y)
 		
-		# Si la casilla está vacía o es tierra, la ponemos como "Hierba"
-		datos_jardin[coordenada] = tipo_suelo_seleccionado
-		# Le decimos a Godot: "Oye, los datos han cambiado, por favor vuelve a pintar la pantalla"
-		queue_redraw()
+		if tipo_suelo_seleccionado == "Semilla":
+			if datos_jardin.get(coordenada) == "Tierra":
+				datos_jardin[coordenada] = "TierraSembrada"
+				print("Semila plantanda en ", coordenada, "!")
+				queue_redraw()
+			else:
+				print("No se puede sembrar así! Necesita dejarlo como tierra!")
+		elif tipo_suelo_seleccionado == "Agua":
+			# Si echamos agua sobre una TierraSembrada:
+			if datos_jardin.get(coordenada) == "TierraSembrada":
+				# 1. Cambiamos a tierra mojada / regada
+				datos_jardin[coordenada] = "TierraRegada"
+				print("¡Tierra regada en ", coordenada, "! Esperando crecimiento...")
+				queue_redraw()
+				
+				# 2. Creamos un temporizador de 2 segundos para que crezca la flor
+				var temporizador = get_tree().create_timer(2.0)
+				temporizador.timeout.connect(func():
+					# Cuando pasen los 2s, comprobamos si sigue siendo tierra regada antes de florecer
+					if datos_jardin.get(coordenada) == "TierraRegada":
+						datos_jardin[coordenada] = "Flor"
+						print("¡La semilla ha florecido en ", coordenada, "!")
+						queue_redraw()
+				)
+			else:
+				# Si no hay semilla, riega normalmente como agua normal
+				datos_jardin[coordenada] = tipo_suelo_seleccionado
+				queue_redraw()
+		else:
+			# Si la casilla está vacía o es tierra, la ponemos como "Hierba"
+			datos_jardin[coordenada] = tipo_suelo_seleccionado
+			# Le decimos a Godot: "Oye, los datos han cambiado, por favor vuelve a pintar la pantalla"
+			queue_redraw()
 		
 func _draw() -> void:
 	
@@ -102,6 +141,25 @@ func _draw() -> void:
 		
 		var color_a_pintar : Color
 		
+		# CASO ESPECIAL: Si es TierraSembrada, lo dibujamos entero aquí y pasamos a la siguiente casilla
+		if tipo_suelo == "TierraSembrada":
+			draw_rect(rectangulo, Color8(140, 90, 40)) # Fondo marrón
+			draw_rect(Rect2(esq_x + 3, esq_y + 4, 2, 2), Color8(20, 20, 20))   # Puntito 1
+			draw_rect(Rect2(esq_x + 10, esq_y + 11, 2, 2), Color8(20, 20, 20)) # Puntito 2
+			draw_rect(Rect2(esq_x + 12, esq_y + 3, 2, 2), Color8(20, 20, 20)) # Puntito 3
+			continue # Salta a la siguiente coordenada del bucle para no hacer el draw_rect de abajo
+		
+		if tipo_suelo == "TierraRegada":
+			# 1. Fondo marrón oscuro (tierra mojada)
+			draw_rect(rectangulo, Color8(100, 60, 20))
+			
+			# 2. Puntitos negros de la semilla
+			draw_rect(Rect2(esq_x + 3, esq_y + 4, 2, 2), Color8(20, 20, 20))
+			draw_rect(Rect2(esq_x + 10, esq_y + 11, 2, 2), Color8(20, 20, 20))
+			
+			# 3. Un pequeño reflejo azulado/celeste simulando el agua de la regadera
+			draw_rect(Rect2(esq_x + 12, esq_y + 8, 2, 2), Color8(100, 180, 255))
+			continue
 		# Va al diccionario y checkea si qué valor tiene la casilla en x coordenadas.
 		# Y luego dependiendo de cuál valor tiene elige un color. Y luego en el draw_rect
 		# pinta ese color en el rectángulo 2D.
@@ -112,6 +170,17 @@ func _draw() -> void:
 				color_a_pintar = Color(0.55, 0.35, 0.15)
 			"Agua" :
 				color_a_pintar = Color.BLUE
+			"Flor":
+				# 1. Primero pintamos el fondo de tierra marrón liso
+				draw_rect(rectangulo, Color8(140, 90, 40))
+				
+				# 2. Dibujamos la textura de la flor encima del fondo.
+				# 'rectangulo' es la zona de 16x16 donde va. 'false' es para que no use modulación.
+				draw_texture_rect(textura_flor, rectangulo, false)
+				
+				# Importante: Usamos 'continue' para saltar a la siguiente casilla del bucle 'for'
+				# y así evitar que se ejecute el draw_rect final que está fuera del match.
+				continue
 			_: #Por defecto si hay un error.
 				color_a_pintar = Color(1, 1, 1)
 		draw_rect(rectangulo, color_a_pintar)
