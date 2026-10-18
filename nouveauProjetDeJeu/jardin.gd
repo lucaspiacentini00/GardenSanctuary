@@ -5,11 +5,10 @@ const TAMANO_CASILLA : int = 16
 
 @onready var cursor_pala : Sprite2D = $CursorPala
 
-# Un diccionario para guardar qué hay en cada casilla:
-# clave = Vector2(x, y) ---- valor = tipo de suelo
-var datos_jardin : Dictionary = {}
+# Instanciamos el Modelo (El Cerebro con la memoria y reglas)
+var modelo : JardinModelo = JardinModelo.new()
 
-#El tipo de suelo por defecto (tecla 2):
+# El tipo de suelo por defecto (tecla 2):
 var tipo_suelo_seleccionado : String = "Hierba"
 
 var textura_pala = preload("res://pala.png")
@@ -62,9 +61,13 @@ func cambiar_herramienta(nuevo_tipo: String) -> void:
 		print("Herramienta cambiada a: ", nuevo_tipo)
 
 func _ready() -> void:
-	print("--- SISTEMA DE TERRENO INICIADO ---")
+	print("--- ARQUITECTURA MVC EN EL SANTUARIO INICIADA ---")
 	print("Seleccionado por defecto: Hierba (Pulsa 1 para Tierra, 2 para Hierba)")
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+	
+	# Añadimos el nodo del modelo y conectamos la señal para redibujar
+	add_child(modelo)
+	modelo.terreno_actualizado.connect(queue_redraw)
 	
 	cursor_pala.texture = textura_pala
 
@@ -87,47 +90,14 @@ func _process(_delta: float) -> void:
 	# Mover el cursor visual
 	cursor_pala.position = Vector2(celda_x * TAMANO_CASILLA, celda_y * TAMANO_CASILLA)
 	
-	# Al hacer clic izquierdo, modificamos la casilla
+	# Al hacer clic izquierdo, le pedimos al Modelo que procese la modificación de la casilla
 	if Input.is_action_just_pressed("click_izquierdo"):
 		var coordenada : Vector2 = Vector2(celda_x, celda_y)
-		
-		if tipo_suelo_seleccionado == "Semilla":
-			if datos_jardin.get(coordenada) == "Tierra":
-				datos_jardin[coordenada] = "TierraSembrada"
-				print("Semila plantanda en ", coordenada, "!")
-				queue_redraw()
-			else:
-				print("No se puede sembrar así! Necesita dejarlo como tierra!")
-		elif tipo_suelo_seleccionado == "Agua":
-			# Si echamos agua sobre una TierraSembrada:
-			if datos_jardin.get(coordenada) == "TierraSembrada":
-				# 1. Cambiamos a tierra mojada / regada
-				datos_jardin[coordenada] = "TierraRegada"
-				print("¡Tierra regada en ", coordenada, "! Esperando crecimiento...")
-				queue_redraw()
-				
-				# 2. Creamos un temporizador de 2 segundos para que crezca la flor
-				var temporizador = get_tree().create_timer(2.0)
-				temporizador.timeout.connect(func():
-					# Cuando pasen los 2s, comprobamos si sigue siendo tierra regada antes de florecer
-					if datos_jardin.get(coordenada) == "TierraRegada":
-						datos_jardin[coordenada] = "Flor"
-						print("¡La semilla ha florecido en ", coordenada, "!")
-						queue_redraw()
-				)
-			else:
-				# Si no hay semilla, riega normalmente como agua normal
-				datos_jardin[coordenada] = tipo_suelo_seleccionado
-				queue_redraw()
-		else:
-			# Si la casilla está vacía o es tierra, la ponemos como "Hierba"
-			datos_jardin[coordenada] = tipo_suelo_seleccionado
-			# Le decimos a Godot: "Oye, los datos han cambiado, por favor vuelve a pintar la pantalla"
-			queue_redraw()
-		
+		modelo.aplicar_herramienta(coordenada, tipo_suelo_seleccionado)
+
 func _draw() -> void:
 	
-	for coordenada in datos_jardin.keys():
+	for coordenada in modelo.datos_jardin.keys():
 		# Checkea dónde exactamente tiene que ir el cuadrado verde y
 		# cómo tiene que pintarlo:
 		var esq_x : float = coordenada.x * TAMANO_CASILLA
@@ -136,17 +106,17 @@ func _draw() -> void:
 		# Pintará un rectángulo de 16x16 empezando por lo horizontal y acabando en lo vertical en 16x16.
 		var rectangulo : Rect2 = Rect2(esq_x, esq_y, TAMANO_CASILLA, TAMANO_CASILLA)
 		
-		#Recoge el clave-valor 
-		var tipo_suelo : String = datos_jardin[coordenada]
+		# Recoge el clave-valor desde el modelo
+		var tipo_suelo : String = modelo.obtener_suelo(coordenada)
 		
 		var color_a_pintar : Color
 		
 		# CASO ESPECIAL: Si es TierraSembrada, lo dibujamos entero aquí y pasamos a la siguiente casilla
 		if tipo_suelo == "TierraSembrada":
 			draw_rect(rectangulo, Color8(140, 90, 40)) # Fondo marrón
-			draw_rect(Rect2(esq_x + 3, esq_y + 4, 2, 2), Color8(20, 20, 20))   # Puntito 1
+			draw_rect(Rect2(esq_x + 3, esq_y + 4, 2, 2), Color8(20, 20, 20))    # Puntito 1
 			draw_rect(Rect2(esq_x + 10, esq_y + 11, 2, 2), Color8(20, 20, 20)) # Puntito 2
-			draw_rect(Rect2(esq_x + 12, esq_y + 3, 2, 2), Color8(20, 20, 20)) # Puntito 3
+			draw_rect(Rect2(esq_x + 12, esq_y + 3, 2, 2), Color8(20, 20, 20))  # Puntito 3
 			continue # Salta a la siguiente coordenada del bucle para no hacer el draw_rect de abajo
 		
 		if tipo_suelo == "TierraRegada":
@@ -160,10 +130,11 @@ func _draw() -> void:
 			# 3. Un pequeño reflejo azulado/celeste simulando el agua de la regadera
 			draw_rect(Rect2(esq_x + 12, esq_y + 8, 2, 2), Color8(100, 180, 255))
 			continue
-		# Va al diccionario y checkea si qué valor tiene la casilla en x coordenadas.
+
+		# Va al diccionario y checkea qué valor tiene la casilla en x coordenadas.
 		# Y luego dependiendo de cuál valor tiene elige un color. Y luego en el draw_rect
 		# pinta ese color en el rectángulo 2D.
-		match tipo_suelo: #Match es como un IF
+		match tipo_suelo: # Match es como un IF
 			"Hierba" : 
 				color_a_pintar = Color(0.3, 0.7, 0.2)
 			"Tierra" :
@@ -181,6 +152,6 @@ func _draw() -> void:
 				# Importante: Usamos 'continue' para saltar a la siguiente casilla del bucle 'for'
 				# y así evitar que se ejecute el draw_rect final que está fuera del match.
 				continue
-			_: #Por defecto si hay un error.
+			_: # Por defecto si hay un error.
 				color_a_pintar = Color(1, 1, 1)
 		draw_rect(rectangulo, color_a_pintar)
