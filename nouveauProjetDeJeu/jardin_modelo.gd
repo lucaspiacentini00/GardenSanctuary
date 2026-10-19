@@ -10,13 +10,28 @@ var datos_jardin : Dictionary = {}
 # Diccionario maestro para saber qué criaturas ya han aparecido en el perímetro
 var criaturas_activas : Dictionary = {
 	"Fenix": false,
-	"Esfinge": false
+	"Skeleton": false
 	# Aquí podrás añadir más en el futuro: "Esqueleto": false, etc.
+}
+
+# Configuración de lo que exige cada criatura para asomarse a visitar el perímetro
+var reglas_visitantes = {
+	"Fenix": {
+		"suelo": "Tierra",        # Tipo de suelo que busca (ej: Tierra)
+		"min_casillas": 4        # Cantidad mínima de casillas necesarias
+	},
+	"Skeleton": {
+		"suelo": "Flor",
+		"min_casillas": 2
+	}
+	# Aquí podrás añadir fácilmente a la Esfinge, etc. en el futuro:
+	# "Esfinge": { "suelo": "Arena", "min_casillas": 6 }
 }
 
 # Función genérica que comprueba si el jardín cumple las condiciones necesarias para atraer o mantener a una criatura
 # Bandera para saber si el Fénix ya está presente en el mapa
 var fenix_activo : bool = false
+var skeleton_activo : bool = false
 
 # Bandera para controlar si el Fénix está en su tiempo de espera antes de irse
 var en_tiempo_gracia : bool = false
@@ -25,44 +40,65 @@ var en_tiempo_gracia : bool = false
 signal invocar_fenix
 signal retirar_fenix
 
-# Función genérica que comprueba los requisitos del terreno para los visitantes
-func comprobar_visitante(nombre_criatura: String, tipo_suelo_requerido: String) -> void:
-	var requisito_cumplido : bool = false
+signal invocar_skeleton
+signal retirar_skeleton
+
+func comprobar_visitante(nombre_criatura: String, _tipo_suelo_ignorado: String) -> void:
+	# Si la criatura no tiene reglas definidas, salimos
+	if not reglas_visitantes.has(nombre_criatura):
+		return
+		
+	var regla = reglas_visitantes[nombre_criatura]
+	var suelo_buscado = regla["suelo"]
+	var minimo_necesario = regla["min_casillas"]
 	
-	# Recorremos la libreta para ver si existe al menos una casilla requerida
+	# Contador de casillas que coinciden con el requisito
+	var contador_casillas : int = 0
 	for coordenada in datos_jardin.keys():
-		if obtener_suelo(coordenada) == tipo_suelo_requerido:
-			requisito_cumplido = true
-			break
+		if obtener_suelo(coordenada) == suelo_buscado:
+			contador_casillas += 1
 			
+	var requisito_cumplido : bool = (contador_casillas >= minimo_necesario)
 	var estaba_activo : bool = criaturas_activas.get(nombre_criatura, false)
 	
-	# CASO 1: Hay flor y la criatura no estaba -> ¡Invocamos a la criatura!
+	# CASO 1: Se alcanza el mínimo -> Invocamos al perímetro
 	if requisito_cumplido and not estaba_activo:
 		criaturas_activas[nombre_criatura] = true
 		en_tiempo_gracia = false
-		print("[Modelo] ¡Un/a ", nombre_criatura, " ha llegado al perímetro!")
-		invocar_fenix.emit()
+		print("[Modelo] ¡El terreno cumple los requisitos! Un/a ", nombre_criatura, " visita el perímetro.")
 		
-	# CASO 2: Hay flor y la criatura estaba en tiempo de gracia -> ¡Cancelamos la marcha!
-	elif requisito_cumplido and estaba_activo and en_tiempo_gracia:
-		en_tiempo_gracia = false
-		print("[Modelo] ¡Se ha plantado una nueva flor! El/La ", nombre_criatura, " cancela su marcha.")
+		# Emitimos la señal correspondiente según la criatura
+		if nombre_criatura == "Fenix":
+			invocar_fenix.emit()
+		elif nombre_criatura == "Skeleton":
+			invocar_skeleton.emit()
 		
-	# CASO 3: Ya NO hay flor, estaba activo y NO hemos iniciado el tiempo de gracia -> Iniciamos cuenta atrás
+	# CASO 2: El terreno deja de cumplir el mínimo -> Iniciamos tiempo de gracia
 	elif not requisito_cumplido and estaba_activo and not en_tiempo_gracia:
 		en_tiempo_gracia = true
-		print("[Modelo] Ya no hay flores. El/La ", nombre_criatura, " esperará 4 segundos antes de irse...")
+		print("[Modelo] El terreno ya no cumple los requisitos. El/La ", nombre_criatura, " espera 4s antes de irse...")
 		
-		# Temporizador de cortesía de 4 segundos
 		var temporizador = get_tree().create_timer(4.0)
 		temporizador.timeout.connect(func():
-			# Si tras los 4 segundos sigue estando en tiempo de gracia (no se plantó flor), se marcha
 			if en_tiempo_gracia:
-				criaturas_activas[nombre_criatura] = false
-				en_tiempo_gracia = false
-				print("[Modelo] El tiempo de gracia terminó. El/La ", nombre_criatura, " se retira del perímetro.")
-				retirar_fenix.emit()
+				# Volvemos a contar por si acaso aró más tierra a última hora
+				var cuenta_actual = 0
+				for coord in datos_jardin.keys():
+					if obtener_suelo(coord) == suelo_buscado:
+						cuenta_actual += 1
+						
+				if cuenta_actual < minimo_necesario:
+					criaturas_activas[nombre_criatura] = false
+					en_tiempo_gracia = false
+					print("[Modelo] Tiempo agotado. El/La ", nombre_criatura, " se retira.")
+					
+					if nombre_criatura == "Fenix":
+						retirar_fenix.emit()
+					elif nombre_criatura == "Skeleton":
+						retirar_skeleton.emit()
+				else:
+					en_tiempo_gracia = false
+					print("[Modelo] ¡Salvado a tiempo! El/La ", nombre_criatura, " se queda.")
 		)
 		
 # Devuelve el valor clave-valor de una casilla concreta
@@ -94,7 +130,11 @@ func aplicar_herramienta(coordenada: Vector2, tipo_suelo_seleccionado: String) -
 				if obtener_suelo(coordenada) == "TierraRegada":
 					datos_jardin[coordenada] = "Flor"
 					print("¡La semilla ha florecido en ", coordenada, "!")
-					comprobar_visitante("Fenix", "Flor")
+					#Comprueba que haya dos flores:
+					comprobar_visitante("Skeleton", "Flor")
+					#Por si acaso la tierra ya no es tierra y es TierraRegada
+					comprobar_visitante("Fenix", "Tierra")
+
 					terreno_actualizado.emit()
 			)
 		else:
@@ -105,3 +145,6 @@ func aplicar_herramienta(coordenada: Vector2, tipo_suelo_seleccionado: String) -
 		# Si la casilla está vacía o es tierra, la ponemos como "Hierba" (o la herramienta seleccionada)
 		datos_jardin[coordenada] = tipo_suelo_seleccionado
 		terreno_actualizado.emit()
+		
+	comprobar_visitante("Skeleton", "Flor")
+	comprobar_visitante("Fenix", "Tierra")

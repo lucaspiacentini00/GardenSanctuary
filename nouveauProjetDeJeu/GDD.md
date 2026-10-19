@@ -84,3 +84,4 @@
 ### 📌 Regla de Oro de Desarrollo (Metodología de Aprendizaje)
 - **Paso a paso estricto:** Queda prohibido dar bloques de código enteros para copiar y pegar. Cada concepto, lógica o línea de código debe desglosarse y construirse de forma interactiva y progresiva para priorizar el aprendizaje técnico.
 - **Enfoque Pragmático y Reutilizable:** Al desarrollar sistemas estructurales o repetitivos (como IA de criaturas, gestores de inventario, etc.), es recomendable pensar en una arquitectura flexible que facilite su reutilización a futuro, evitando soluciones innecesariamente rígidas, pero manteniendo la agilidad propia de la fase de prototipado.
+- **Sistema de Persistencia (Save / Load):** Pendiente de implementar. Será necesario serializar el diccionario `datos_jardin` y el estado de las criaturas para guardarlo en un archivo local y evitar pérdida de datos al cerrar el juego.

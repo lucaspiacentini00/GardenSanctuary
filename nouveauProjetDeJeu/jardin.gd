@@ -16,6 +16,8 @@ var textura_regadera = preload("res://regadera.png")
 var textura_herbPack = preload("res://herbPack.png")
 var textura_semilla = preload("res://semillaPlantar.png")
 var textura_flor = preload("res://flor1.png")
+var textura_fenix = preload("res://fenix.png")
+var textura_skeleton = preload("res://skeleton.png")
 
 var configuracion_herramientas = {
 	"Tierra": {
@@ -70,6 +72,22 @@ func _ready() -> void:
 	modelo.terreno_actualizado.connect(queue_redraw)
 	
 	cursor_pala.texture = textura_pala
+	
+	# Conexiones del Fénix usando la función reutilizable
+	modelo.invocar_fenix.connect(func():
+		fenix_instancia = spawnear_criatura(Fenix, textura_fenix, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡El Fénix ha aparecido volando en el perímetro!")
+	)
+	modelo.retirar_fenix.connect(func():
+		fenix_instancia = desaparecer_criatura(fenix_instancia, "[Vista] El Fénix se ha marchado del perímetro.")
+	)
+	
+	# Conexiones del Skeleton usando exactamente la misma función genérica
+	modelo.invocar_skeleton.connect(func():
+		skeleton_instancia = spawnear_criatura(Skeleton, textura_skeleton, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡El rey esqueleto ha aparecido en el perímetro!")
+	)
+	modelo.retirar_skeleton.connect(func():
+		skeleton_instancia = desaparecer_criatura(skeleton_instancia, "[Vista] El rey esqueleto se ha marchado del perímetro.")
+	)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
@@ -95,6 +113,28 @@ func _process(_delta: float) -> void:
 		var coordenada : Vector2 = Vector2(celda_x, celda_y)
 		modelo.aplicar_herramienta(coordenada, tipo_suelo_seleccionado)
 
+# Variable para guardar la referencia del Fénix en pantalla
+var fenix_instancia : Node2D = null
+var skeleton_instancia : Node2D = null
+
+# Función genérica para crear (spawnear) cualquier criatura
+func spawnear_criatura(clase_criatura, textura_obj: Texture2D, escala: Vector2, posicion: Vector2, mensaje: String) -> Node2D:
+	var instancia = clase_criatura.new()
+	instancia.texture = textura_obj
+	instancia.scale = escala
+	instancia.position = posicion
+	add_child(instancia)
+	print(mensaje)
+	return instancia
+
+# Función genérica para borrar (desaparecer) cualquier criatura
+func desaparecer_criatura(instancia: Node2D, mensaje: String) -> Node2D:
+	if instancia != null:
+		instancia.queue_free()
+		print(mensaje)
+	return null
+	
+	
 func _draw() -> void:
 	
 	for coordenada in modelo.datos_jardin.keys():
