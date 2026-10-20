@@ -1,27 +1,41 @@
 class_name Fenix
 extends Sprite2D
 
-# Velocidad de vuelo del Fénix espectral
-var velocidad : float = 30.0
-
-# Posición objetivo a la que se va a mover
+@export var velocidad : float = 30.0
 var objetivo : Vector2 = Vector2.ZERO
+var tiempo_espera : float = 0.0
+
+# Bandera para saber si ya es residente oficial del jardín
+var es_residente : bool = false
 
 func _ready() -> void:
-	# Modulate cambia el color y la transparencia (R, G, B, Alfa/Opacidad)
-	# Le damos tono gris y 0.6 de transparencia para el efecto fantasma
 	modulate = Color(0.7, 0.7, 0.7, 0.6)
-	
+	elegir_punto_perimetro()
+
 func _process(delta: float) -> void:
-	# 1. Movemos al Fénix suavemente hacia su objetivo actual
 	position = position.move_toward(objetivo, velocidad * delta)
 	
-	# 2. Si llega muy cerca de su objetivo, elegimos uno nuevo
-	if position.distance_to(objetivo) < 5.0:
-		elegir_nuevo_destino()
+	tiempo_espera -= delta
+	if position.distance_to(objetivo) < 5.0 or tiempo_espera <= 0:
+		elegir_punto_perimetro()
 
-func elegir_nuevo_destino() -> void:
-	# Elegimos una posición aleatoria en la parte superior de la pantalla (el perímetro exterior)
+# Función que llamaremos desde la Vista cuando cumpla los requisitos de residencia
+func hacer_residente() -> void:
+	es_residente = true
+	print("[Fénix] ¡Requisitos cumplidos! Cruzo la frontera hacia el interior del jardín.")
+	# Al volverse residente, elegimos inmediatamente un nuevo destino dentro
+	elegir_punto_perimetro()
+
+func elegir_punto_perimetro() -> void:
 	var random_x = randf_range(50, 430)
-	var random_y = randf_range(10, 40) # Zona alta, fuera de la cuadrícula de cultivo
+	var random_y : float
+	
+	if es_residente:
+		# Si ya es residente, vuela por todo el interior del jardín (zona de casillas)
+		random_y = randf_range(60, 200)
+	else:
+		# Si es solo visitante, se mantiene exclusivamente en el borde superior
+		random_y = randf_range(10, 40)
+		
 	objetivo = Vector2(random_x, random_y)
+	tiempo_espera = randf_range(3.0, 6.0)

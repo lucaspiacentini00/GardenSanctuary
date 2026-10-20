@@ -81,6 +81,10 @@ func _ready() -> void:
 		fenix_instancia = desaparecer_criatura(fenix_instancia, "[Vista] El Fénix se ha marchado del perímetro.")
 	)
 	
+	modelo.fenix_es_residente.connect(func():
+		if fenix_instancia != null:
+			fenix_instancia.hacer_residente()
+	)
 	# Conexiones del Skeleton usando exactamente la misma función genérica
 	modelo.invocar_skeleton.connect(func():
 		skeleton_instancia = spawnear_criatura(Skeleton, textura_skeleton, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡El rey esqueleto ha aparecido en el perímetro!")

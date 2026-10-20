@@ -28,6 +28,18 @@ var reglas_visitantes = {
 	# "Esfinge": { "suelo": "Arena", "min_casillas": 6 }
 }
 
+# Configuración de lo que exige cada criatura para pasar de "Visitante" a "Residente" (entrar al jardín)
+var reglas_residentes = {
+	"Fenix": {
+		"suelo_necesario": "TierraSembrada",  # Por ejemplo, necesita al menos una flor dentro para ser residente
+		"min_casillas": 5
+	},
+	"Skeleton": {
+		"suelo_necesario": "Flor",  # El esqueleto necesita un charco de agua para entrar
+		"min_casillas": 4
+	}
+}
+
 # Función genérica que comprueba si el jardín cumple las condiciones necesarias para atraer o mantener a una criatura
 # Bandera para saber si el Fénix ya está presente en el mapa
 var fenix_activo : bool = false
@@ -42,6 +54,16 @@ signal retirar_fenix
 
 signal invocar_skeleton
 signal retirar_skeleton
+
+# Nuevas señales para avisar cuando pasan de visitantes a residentes
+signal fenix_es_residente
+signal skeleton_es_residente
+
+# Diccionario para llevar la cuenta de si ya son residentes
+var residentes_activos : Dictionary = {
+	"Fenix": false,
+	"Skeleton": false
+}
 
 func comprobar_visitante(nombre_criatura: String, _tipo_suelo_ignorado: String) -> void:
 	# Si la criatura no tiene reglas definidas, salimos
@@ -101,6 +123,32 @@ func comprobar_visitante(nombre_criatura: String, _tipo_suelo_ignorado: String) 
 					print("[Modelo] ¡Salvado a tiempo! El/La ", nombre_criatura, " se queda.")
 		)
 		
+func comprobar_residencia(nombre_criatura: String) -> void:
+	if not reglas_residentes.has(nombre_criatura):
+		return
+		
+	var regla = reglas_residentes[nombre_criatura]
+	var suelo_necesario = regla["suelo_necesario"]
+	var min_casillas = regla["min_casillas"]
+	
+	# Contamos cuántas casillas cumplen el requisito de residencia
+	var contador : int = 0
+	for coordenada in datos_jardin.keys():
+		if obtener_suelo(coordenada) == suelo_necesario:
+			contador += 1
+			
+	var cumple_residencia : bool = (contador >= min_casillas)
+	var ya_es_residente : bool = residentes_activos.get(nombre_criatura, false)
+	
+	# Si cumple el requisito y aún no era residente, ¡entra al jardín!
+	if cumple_residencia and not ya_es_residente:
+		residentes_activos[nombre_criatura] = true
+		print("[Modelo] ¡", nombre_criatura, " ha cumplido los requisitos de residencia y entra al jardín!")
+		
+		if nombre_criatura == "Fenix":
+			fenix_es_residente.emit()
+		elif nombre_criatura == "Skeleton":
+			skeleton_es_residente.emit()
 # Devuelve el valor clave-valor de una casilla concreta
 func obtener_suelo(coordenada: Vector2) -> String:
 	return datos_jardin.get(coordenada, "Vacio")
@@ -134,7 +182,9 @@ func aplicar_herramienta(coordenada: Vector2, tipo_suelo_seleccionado: String) -
 					comprobar_visitante("Skeleton", "Flor")
 					#Por si acaso la tierra ya no es tierra y es TierraRegada
 					comprobar_visitante("Fenix", "Tierra")
-
+					
+					comprobar_residencia("Fenix")
+					comprobar_residencia("Skeleton")
 					terreno_actualizado.emit()
 			)
 		else:
@@ -148,3 +198,6 @@ func aplicar_herramienta(coordenada: Vector2, tipo_suelo_seleccionado: String) -
 		
 	comprobar_visitante("Skeleton", "Flor")
 	comprobar_visitante("Fenix", "Tierra")
+	
+	comprobar_residencia("Fenix")
+	comprobar_residencia("Skeleton")
