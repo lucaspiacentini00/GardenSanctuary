@@ -43,7 +43,7 @@ El proyecto huye de los scripts monolíticos, estructurándose estrictamente baj
 ## 🧬 Hoja de Ruta y Planificación (GDD)
 El diseño del juego está estructurado bajo un ciclo vital de **5 fases progresivas** para cada criatura (Aparición, Visitante/Entrante, Residente, Enamorado y Felicidad 100%). 
 
-Próximos hitos en desarrollo:
+Próximos hitos en desarrollo pronto:
 - [ ] Interfaz de Usuario (HUD) con reloj, nivel y rueda de herramientas radial.
 - [ ] Transición de `_draw()` a `TileMapLayer` y capas de profundidad (`Y-Sort`).
 - [ ] Expansión del mundo (Escenas interconectadas del Santuario y el Pueblo).
