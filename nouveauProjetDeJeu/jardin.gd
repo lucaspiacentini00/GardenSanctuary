@@ -73,25 +73,39 @@ func _ready() -> void:
 	
 	cursor_pala.texture = textura_pala
 	
-	# Conexiones del Fénix usando la función reutilizable
+	# Conexión para limpiar el mundo antes de cargar una partida
+	modelo.limpiar_criaturas.connect(destruir_todas_criaturas)
+	
+# Conexiones del Fénix guardando cada instancia en su lista
 	modelo.invocar_fenix.connect(func():
-		fenix_instancia = spawnear_criatura(Fenix, textura_fenix, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡El Fénix ha aparecido volando en el perímetro!")
+		var nuevo_fenix = spawnear_criatura(Fenix, textura_fenix, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡Un nuevo Fénix ha aparecido en el perímetro!")
+		fenixes_activos.append(nuevo_fenix)
 	)
 	modelo.retirar_fenix.connect(func():
-		fenix_instancia = desaparecer_criatura(fenix_instancia, "[Vista] El Fénix se ha marchado del perímetro.")
+		# Si se retiran por falta de terreno, retiramos el último o todos los no residentes
+		if fenixes_activos.size() > 0:
+			var fenix_a_borrar = fenixes_activos.pop_back()
+			desaparecer_criatura(fenix_a_borrar, "[Vista] Un Fénix se ha marchado del perímetro.")
+	)
+	modelo.fenix_es_residente.connect(func():
+		# Hacemos residentes a todos los fénix activos que no lo fueran
+		for fenix in fenixes_activos:
+			if fenix != null and fenix.has_method("hacer_residente"):
+				fenix.hacer_residente()
 	)
 	
-	modelo.fenix_es_residente.connect(func():
-		if fenix_instancia != null:
-			fenix_instancia.hacer_residente()
-	)
-	# Conexiones del Skeleton usando exactamente la misma función genérica
+	# Conexiones del Skeleton usando el mismo principio de listas
 	modelo.invocar_skeleton.connect(func():
-		skeleton_instancia = spawnear_criatura(Skeleton, textura_skeleton, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡El rey esqueleto ha aparecido en el perímetro!")
+		var nuevo_skeleton = spawnear_criatura(Skeleton, textura_skeleton, Vector2(0.05, 0.05), Vector2(240, 20), "[Vista] ¡Un nuevo Esqueleto ha aparecido en el perímetro!")
+		skeletons_activos.append(nuevo_skeleton)
 	)
 	modelo.retirar_skeleton.connect(func():
-		skeleton_instancia = desaparecer_criatura(skeleton_instancia, "[Vista] El rey esqueleto se ha marchado del perímetro.")
+		if skeletons_activos.size() > 0:
+			var skeleton_a_borrar = skeletons_activos.pop_back()
+			desaparecer_criatura(skeleton_a_borrar, "[Vista] Un Esqueleto se ha marchado del perímetro.")
 	)
+	
+	modelo.cargar_partida()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
@@ -103,6 +117,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			cambiar_herramienta("Agua")
 		elif event.keycode == KEY_4:
 			cambiar_herramienta("Semilla")
+		elif event.keycode == KEY_G:
+			modelo.guardar_partida(1)
+		elif event.keycode == KEY_C:
+			modelo.cargar_partida(1)
+		elif event.keycode == KEY_N:
+			modelo.nueva_partida()
 
 func _process(_delta: float) -> void:
 	var pos_raton : Vector2 = get_global_mouse_position()
@@ -117,9 +137,9 @@ func _process(_delta: float) -> void:
 		var coordenada : Vector2 = Vector2(celda_x, celda_y)
 		modelo.aplicar_herramienta(coordenada, tipo_suelo_seleccionado)
 
-# Variable para guardar la referencia del Fénix en pantalla
-var fenix_instancia : Node2D = null
-var skeleton_instancia : Node2D = null
+# Array para guardar la referencia del Fénix en pantalla
+var fenixes_activos : Array[Node2D] = []
+var skeletons_activos : Array[Node2D] = []
 
 # Función genérica para crear (spawnear) cualquier criatura
 func spawnear_criatura(clase_criatura, textura_obj: Texture2D, escala: Vector2, posicion: Vector2, mensaje: String) -> Node2D:
@@ -199,3 +219,19 @@ func _draw() -> void:
 			_: # Por defecto si hay un error.
 				color_a_pintar = Color(1, 1, 1)
 		draw_rect(rectangulo, color_a_pintar)
+
+# Función para barrer y destruir cualquier criatura activa en la escena
+func destruir_todas_criaturas() -> void:
+	# Borramos todos los fénix de la lista
+	for fenix in fenixes_activos:
+		if fenix != null:
+			fenix.queue_free()
+	fenixes_activos.clear()
+	
+	# Borramos todos los esqueletos de la lista
+	for skeleton in skeletons_activos:
+		if skeleton != null:
+			skeleton.queue_free()
+	skeletons_activos.clear()
+	
+	print("[Vista] Todas las criaturas del mundo han sido limpiadas para recargar.")

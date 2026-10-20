@@ -3,6 +3,7 @@ extends Node
 
 # Señal para avisar a la Vista de que un dato ha cambiado y hay que repintar
 signal terreno_actualizado
+signal limpiar_criaturas
 
 # Un diccionario para guardar qué hay en cada casilla:
 # clave = Vector2(x, y) ---- valor = tipo de suelo
@@ -66,6 +67,10 @@ var residentes_activos : Dictionary = {
 }
 
 func comprobar_visitante(nombre_criatura: String, _tipo_suelo_ignorado: String) -> void:
+	# Si la criatura ya es residente oficial, se queda para siempre y nunca más se va
+	if residentes_activos.get(nombre_criatura, false):
+		return	
+	
 	# Si la criatura no tiene reglas definidas, salimos
 	if not reglas_visitantes.has(nombre_criatura):
 		return
@@ -201,3 +206,101 @@ func aplicar_herramienta(coordenada: Vector2, tipo_suelo_seleccionado: String) -
 	
 	comprobar_residencia("Fenix")
 	comprobar_residencia("Skeleton")
+	
+# Ruta donde Godot guarda los archivos de partida del usuario de forma segura
+const RUTA_GUARDADO : String = "user://partida.json"
+
+# --- FUNCIÓN PARA GUARDAR LA PARTIDA (Terreno + Criaturas) ---
+
+# Función auxiliar para obtener la ruta del archivo según el slot (1, 2 o 3)
+func _obtener_ruta_slot(slot: int) -> String:
+	return "user://partida_slot_" + str(slot) + ".json"
+
+# --- GUARDAR PARTIDA EN UN SLOT ESPECÍFICO ---
+func guardar_partida(slot: int = 1) -> void:
+	var datos_para_guardar : Dictionary = {}
+	
+	var jardin_dict : Dictionary = {}
+	for coord in datos_jardin.keys():
+		var clave_texto : String = str(coord.x) + "," + str(coord.y)
+		jardin_dict[clave_texto] = datos_jardin[coord]
+	datos_para_guardar["jardin"] = jardin_dict
+	datos_para_guardar["criaturas_activas"] = criaturas_activas
+	datos_para_guardar["residentes_activos"] = residentes_activos
+	
+	var ruta = _obtener_ruta_slot(slot)
+	var archivo = FileAccess.open(ruta, FileAccess.WRITE)
+	if archivo:
+		archivo.store_string(JSON.stringify(datos_para_guardar))
+		archivo.close()
+		print("[Modelo] ¡Partida guardada con éxito en el Slot ", slot, "!")
+	else:
+		print("[Modelo] Error al intentar guardar en el Slot ", slot)
+
+# --- CARGAR PARTIDA DESDE UN SLOT ESPECÍFICO ---
+func cargar_partida(slot: int = 1) -> void:
+	var ruta = _obtener_ruta_slot(slot)
+	if not FileAccess.file_exists(ruta):
+		print("[Modelo] No hay ninguna partida guardada en el Slot ", slot)
+		return
+		
+	limpiar_criaturas.emit()
+		
+	var archivo = FileAccess.open(ruta, FileAccess.READ)
+	if archivo:
+		var texto_json = archivo.get_as_text()
+		archivo.close()
+		
+		var json = JSON.new()
+		if json.parse(texto_json) == OK:
+			var datos_cargados : Dictionary = json.data
+			
+			datos_jardin.clear()
+			if datos_cargados.has("jardin"):
+				var jardin_dict = datos_cargados["jardin"]
+				for clave_texto in jardin_dict.keys():
+					var partes = clave_texto.split(",")
+					if partes.size() == 2:
+						var coord = Vector2(partes[0].to_float(), partes[1].to_float())
+						datos_jardin[coord] = jardin_dict[clave_texto]
+						
+			if datos_cargados.has("criaturas_activas"):
+				criaturas_activas = datos_cargados["criaturas_activas"]
+			if datos_cargados.has("residentes_activos"):
+				residentes_activos = datos_cargados["residentes_activos"]
+				
+			print("[Modelo] ¡Partida cargada con éxito desde el Slot ", slot, "!")
+			terreno_actualizado.emit()
+			
+			for criatura in criaturas_activas.keys():
+				if criaturas_activas[criatura]:
+					if criatura == "Fenix": invocar_fenix.emit()
+					if criatura == "Skeleton": invocar_skeleton.emit()
+					
+			for criatura in residentes_activos.keys():
+				if residentes_activos[criatura]:
+					if criatura == "Fenix": fenix_es_residente.emit()
+					if criatura == "Skeleton": skeleton_es_residente.emit()
+
+# --- FUNCIÓN PARA REINICIAR / NUEVA PARTIDA ---
+func nueva_partida() -> void:
+	# 1. Limpiamos las casillas del jardín
+	datos_jardin.clear()
+	
+	# 2. Reiniciamos los estados de las criaturas
+	for criatura in criaturas_activas.keys():
+		criaturas_activas[criatura] = false
+	for criatura in residentes_activos.keys():
+		residentes_activos[criatura] = false
+		
+	en_tiempo_gracia = false
+	
+	# 3. Si existe el archivo guardado, lo eliminamos del disco
+	if FileAccess.file_exists(RUTA_GUARDADO):
+		DirAccess.remove_absolute(RUTA_GUARDADO)
+		print("[Modelo] Archivo de guardado previo eliminado.")
+		
+	print("[Modelo] ¡Nueva partida iniciada! Jardín limpio.")
+	
+	# 4. Avisamos a la Vista para que limpie la pantalla
+	terreno_actualizado.emit()

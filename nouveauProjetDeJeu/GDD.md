@@ -93,3 +93,10 @@ El ciclo de vida y estado de cualquier criatura en el santuario se divide en 5 f
 3. **Requisito de Residente:** La condición definitiva para que la criatura se quede a vivir para siempre en el jardín, cambiando su forma decrépita/espectral por su versión definitiva y radiante en su *prime* (ej. consumir o interactuar con elementos específicos del terreno).
 4. **Requisito de Enamorado:** Condición previa para que dos ejemplares de la misma especie puedan reproducirse y tener descendencia (ej. comer un alimento concreto como un dátil).
 5. **Requisito de Felicidad 100% / Envío (Versión Avanzada):** Fase final orientada al endgame donde la criatura alcanza la plenitud máxima para misiones especiales o envíos (ej. comer varios elementos para ser enviada al santuario central).
+
+
+### 🎨 Plan de Transición Visual y Arte Definitivo
+- **Momento de Transición:** Una vez consolidado el bucle jugable base (*Core Loop*) y el Sistema de Guardado/Carga, se iniciará la fase de sustitución visual.
+- **Implementación de Terreno (`TileMapLayer`):** Sustitución de la función `_draw()` por capas de baldosas (*TileMaps*) para renderizar césped, tierra, agua y caminos con estética Pixel Art profesional.
+- **Profundidad 2D (`Y-Sort`):** Activación de ordenamiento en el eje Y para que los personajes, árboles y criaturas tapen o se superpongan correctamente según su posición.
+- **Expansión del Mundo (Escenas e Interconexión):** Creación de escenas independientes para el santuario (`jardin.tscn`) y el pueblo (`pueblo.tscn`), conectadas mediante zonas de transición (`Area2D`).
