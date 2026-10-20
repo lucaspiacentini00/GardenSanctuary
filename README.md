@@ -1,4 +1,5 @@
-# 📜 Project: Garden Sanctuary 🌿 (Nombre provisional)
+# 📜 GAME DESIGN DOCUMENT (GDD)
+## 🌿 Project: Garden Sanctuary (Nombre provisional)
 
 ---
 
@@ -79,3 +80,23 @@
 * **Requisitos de Residencia:** Alimentar con 1 *Gema de Cuarzo*.
 * **Efecto Despertar:** Guardián de piedra pulida con runas místicas brillantes.
 * *(Fase Futura)* **Mutación "Armado" (Shiny):** Reparar una espada rota en el jardín (Mecánica estilo Bart) ➔ Rey Esqueleto con armadura y espada.
+
+### 📌 Regla de Oro de Desarrollo (Metodología de Aprendizaje)
+- **Paso a paso estricto:** Queda prohibido dar bloques de código enteros para copiar y pegar. Cada concepto, lógica o línea de código debe desglosarse y construirse de forma interactiva y progresiva para priorizar el aprendizaje técnico.
+- **Enfoque Pragmático y Reutilizable:** Al desarrollar sistemas estructurales o repetitivos (como IA de criaturas, gestores de inventario, etc.), es recomendable pensar en una arquitectura flexible que facilite su reutilización a futuro, evitando soluciones innecesariamente rígidas, pero manteniendo la agilidad propia de la fase de prototipado.
+- **Sistema de Persistencia (Save / Load):** Pendiente de implementar. Será necesario serializar el diccionario `datos_jardin` y el estado de las criaturas para guardarlo en un archivo local y evitar pérdida de datos al cerrar el juego.
+
+### 🧬 Sistema de Progresión y Requisitos de las Criaturas (Fases de Vida)
+El ciclo de vida y estado de cualquier criatura en el santuario se divide en 5 fases progresivas:
+1. **Requisito de Aparición (Visitante / Rompimiento de Récord):** Permite que la criatura aparezca por primera vez en el mundo/perímetro (ej. alcanzar un nivel determinado o desbloquear una herramienta/bioma).
+2. **Requisito de Visitante/Entrante:** Permite que la criatura (hasta ahora merodeando fuera) cruce la frontera y entre al jardín para explorar en busca de su siguiente evolución (ej. tener un número mínimo de casillas de cierto tipo).
+3. **Requisito de Residente:** La condición definitiva para que la criatura se quede a vivir para siempre en el jardín, cambiando su forma decrépita/espectral por su versión definitiva y radiante en su *prime* (ej. consumir o interactuar con elementos específicos del terreno).
+4. **Requisito de Enamorado:** Condición previa para que dos ejemplares de la misma especie puedan reproducirse y tener descendencia (ej. comer un alimento concreto como un dátil).
+5. **Requisito de Felicidad 100% / Envío (Versión Avanzada):** Fase final orientada al endgame donde la criatura alcanza la plenitud máxima para misiones especiales o envíos (ej. comer varios elementos para ser enviada al santuario central).
+
+
+### 🎨 Plan de Transición Visual y Arte Definitivo
+- **Momento de Transición:** Una vez consolidado el bucle jugable base (*Core Loop*) y el Sistema de Guardado/Carga, se iniciará la fase de sustitución visual.
+- **Implementación de Terreno (`TileMapLayer`):** Sustitución de la función `_draw()` por capas de baldosas (*TileMaps*) para renderizar césped, tierra, agua y caminos con estética Pixel Art profesional.
+- **Profundidad 2D (`Y-Sort`):** Activación de ordenamiento en el eje Y para que los personajes, árboles y criaturas tapen o se superpongan correctamente según su posición.
+- **Expansión del Mundo (Escenas e Interconexión):** Creación de escenas independientes para el santuario (`jardin.tscn`) y el pueblo (`pueblo.tscn`), conectadas mediante zonas de transición (`Area2D`).
