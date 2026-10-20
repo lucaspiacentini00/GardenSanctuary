@@ -40,7 +40,7 @@ El proyecto huye de los scripts monolíticos, estructurándose estrictamente baj
 
 ---
 
-## 🧬 Hoja de Ruta y Planificación (GDD)
+## 🧬 Planificación a corto plazo
 El diseño del juego está estructurado bajo un ciclo vital de **5 fases progresivas** para cada criatura (Aparición, Visitante/Entrante, Residente, Enamorado y Felicidad 100%). 
 
 Próximos hitos en desarrollo pronto:
