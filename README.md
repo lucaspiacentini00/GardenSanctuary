@@ -49,6 +49,31 @@ Próximos hitos en desarrollo:
 - [ ] Expansión del mundo (Escenas interconectadas del Santuario y el Pueblo).
 
 ---
+## 📊 Estado del Proyecto (Hecho vs. Roadmap)
+
+### ✅ Lo que ya hemos hecho (Implementado)
+- [x] **Arquitectura MVC:** Separación limpia de responsabilidades entre datos, lógica y vista.
+- [x] **Sistema de Cuadrícula y Herramientas:** Cursor dinámico de 16x16 con rotación, escala y offset automáticos para pala, hierba, regadera y semillas.
+- [x] **Ciclo de Cultivo Completo:** Arar terreno $\rightarrow$ Sembrar $\rightarrow$ Regar (con temporizador asíncrono de crecimiento) $\rightarrow$ Floración con texturas personalizadas.
+- [x] **Sistema de Criaturas (Fases 1 y 2):** 
+  - *Visitantes del Perímetro:* Criaturas espectrales que se asoman a los bordes superiores al cumplirse requisitos de terreno (ej. cantidad de casillas de tierra o flores).
+  - *Tiempo de Gracia:* Sistema de paciencia donde las criaturas esperan 4 segundos antes de retirarse si el jugador altera el terreno.
+  - *Residentes Definitivos:* Una vez cumplidos los requisitos de residencia, la criatura cruza la frontera al interior y se queda para siempre.
+- [x] **Funciones Reutilizables de Spawn/Despawn:** Gestión de entidades mediante listas (`Arrays`) para evitar duplicados y permitir múltiples criaturas de la misma especie.
+- [x] **Persistencia Multi-Slot (Save / Load):** Serialización completa del terreno y de los estados lógicos de las criaturas en archivos JSON independientes por cada hueco (`user://partida_slot_X.json`).
+
+---
+
+### ⏳ Lo que queda por hacer más tarde (Roadmap)
+- [ ] **Interfaz de Usuario (HUD):** 
+  - [ ] Panel superior con nivel del jugador y reloj del ciclo día/noche.
+  - [ ] Ruleta de herramientas radial inspirada en *Viva Piñata*.
+  - [ ] Menú flotante interactivo para la gestión visual de los 3 *slots* de guardado.
+- [ ] **Transición Visual Definitiva:** Sustitución de los rectángulos dibujados por código (`_draw()`) por capas de baldosas profesionales (`TileMapLayer` / *TileSets*) y ordenamiento de profundidad (`Y-Sort`).
+- [ ] **Expansión del Mundo:** Creación de escenas independientes interconectadas para el Santuario y el Pueblo mediante zonas de transición (`Area2D`).
+- [ ] **Evolución Completa del Ciclo Vital (Fases 3, 4 y 5):** Implementación de los requisitos de *Enamorado* (reproducción con elementos como dátiles) y *Felicidad 100%* para envíos al santuario central.
+
+---
 
 ## 🛠️ Tecnologías y Entorno
 - **Motor:** Godot 4.3+ (Lenguaje GDScript).
